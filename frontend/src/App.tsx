@@ -1,3 +1,4 @@
+import DeployTransition from './components/DeployTransition'
 import ParticlesBackground from './components/ParticlesBackground'
 import Header from './components/Header'
 import PipelineCard from './components/cards/PipelineCard'
@@ -17,7 +18,7 @@ import './App.css'
 //   │ 2. Últimos runs   │ 6. Commits     │ 4. Integrantes │
 //   │ 7. Mapa de branches (largura toda)                  │
 function App() {
-  const { offline } = useVersionReload()
+  const { offline, change } = useVersionReload()
 
   return (
     <>
@@ -35,6 +36,7 @@ function App() {
           <BranchMapCard />
         </div>
       </main>
+      <DeployTransition change={change} />
     </>
   )
 }

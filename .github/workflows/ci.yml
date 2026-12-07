@@ -77,3 +77,50 @@ jobs:
           push: true
           build-args: APP_VERSION=${{ env.SHA }}
           tags: ${{ env.IMAGENS }}/adec-frontend:sha-${{ env.SHA }}
+
+  producao:
+    needs: deploy   # só depois que as duas imagens estão no GHCR
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: producao
+      url: https://adec.codecrewdev.com.br
+    concurrency:
+      group: producao   # um deploy por vez no servidor
+    permissions:
+      id-token: write   # identidade do run, usada para entrar no Tailscale sem senha
+    steps:
+      - name: Entrar na rede privada do servidor (Tailscale)
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c   # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:ci
+          ping: ${{ secrets.DEPLOY_HOST }}
+
+      - name: Atualizar o servidor
+        env:
+          SERVIDOR: ${{ secrets.DEPLOY_HOST }}
+          CHAVE: ${{ secrets.DEPLOY_SSH_KEY }}
+          CONHECIDOS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$CHAVE" > ~/.ssh/deploy)
+          printf '%s\n' "$CONHECIDOS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            "deploy@$SERVIDOR" "sha-${GITHUB_SHA::7}"
+
+      - name: Conferir a versão no ar
+        env:
+          SITE: https://adec.codecrewdev.com.br
+        run: |
+          for _ in {1..20}; do
+            versao=$(curl -fsS -m 10 "$SITE/version.json" | jq -r .version) || versao=""
+            if [ "$versao" = "${GITHUB_SHA::7}" ]; then
+              echo "No ar: $SITE ($versao)" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::O site não mostrou a versão ${GITHUB_SHA::7}"
+          exit 1
