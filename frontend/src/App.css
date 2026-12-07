@@ -888,6 +888,30 @@ a.row-title:hover {
   height: 18px;
 }
 
+/* Com 3 jobs (build-test, deploy, producao), em tela baixa as etapas vão para o
+   lado do nome: sem isso, o commit e o link do Actions não cabem em 768px. */
+@media (max-height: 900px) {
+  .area-pipeline .jobs:has(> .job:nth-child(3)) {
+    gap: 5px;
+  }
+
+  .area-pipeline .jobs:has(> .job:nth-child(3)) .job {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-block: 4px;
+  }
+
+  .area-pipeline .jobs:has(> .job:nth-child(3)) .job-head {
+    flex: 0 0 58%;
+  }
+
+  .area-pipeline .jobs:has(> .job:nth-child(3)) .steps {
+    flex: 1;
+    margin-top: 0;
+  }
+}
+
 /* ---------------- telas menores que o projetor ---------------- */
 /* O alvo é 1366×768 sem rolagem; abaixo disso a grade se reorganiza e rola. */
 @media (max-width: 1100px) {

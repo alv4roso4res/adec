@@ -8,7 +8,8 @@ API do GitHub **através da nossa API**. Este README cobre a base do projeto
 .
 ├── api/                  FastAPI (Python 3.13, uv, layout src/)
 ├── frontend/             React 19 + Vite + TypeScript
-├── scripts/watch-deploy.sh
+├── deploy/               produção no servidor (compose, script de deploy e instalação)
+├── scripts/watch-deploy.sh   plano B: produção no próprio notebook
 ├── docker-compose.yml
 └── .env.example          GHCR_OWNER, IMAGE_TAG, APP_VERSION
 ```
@@ -264,7 +265,25 @@ docker compose down
 - O nginx (`frontend/nginx.conf`) faz fallback de SPA, serve `index.html` e
   `version.json` com `no-store` e `/assets/` com cache `immutable` de 1 ano.
 
-### Deploy contínuo simples
+### Produção no servidor
+
+<https://adec.codecrewdev.com.br>, somente leitura. A entrega é automática no merge:
+
+```
+build-test → deploy (imagens no GHCR) → producao (servidor)
+```
+
+- O job `producao` entra na rede privada do servidor pelo Tailscale, usando a
+  identidade do próprio run (OIDC), e manda por SSH a tag `sha-xxxxxxx`.
+- No servidor, a chave do GitHub só executa `adec-deploy`, que baixa as imagens,
+  troca os containers e espera os healthchecks. Se a imagem não baixar, o site
+  fica na versão anterior.
+- O site chega pelo Cloudflare Tunnel: nenhuma porta aberta no servidor.
+- Instalação (uma vez, do notebook): `bash deploy/preparar.sh`. Rode de novo se
+  mudar algo em `deploy/`.
+- Voltar versão: `ssh -t codecrew sudo adec-deploy sha-<commit antigo>`.
+
+### Plano B: produção no notebook
 
 ```bash
 ./scripts/watch-deploy.sh                    # pull + up -d a cada 20s
